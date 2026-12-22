@@ -1,0 +1,33 @@
+PlainDo Quick Capture for Chrome
+
+You need desktop Chrome 120 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+
+INSTALL
+
+1. Move this folder somewhere you can keep it. Chrome uses it every time.
+2. In Chrome, open chrome://extensions
+3. Turn on Developer mode.
+4. Select "Load unpacked" and choose this folder.
+
+
+FIRST USE
+
+Click the PlainDo Quick Capture button and choose the folder with your
+inbox.txt. Then right-click a page to save it.
+
+
+UPDATE
+
+Replace the files in this folder with the new ones. Then open
+chrome://extensions and select Reload on PlainDo Quick Capture.
+
+
+UNINSTALL
+
+1. Open chrome://extensions
+2. Select Remove on PlainDo Quick Capture.
+3. Delete this folder.
+
+Your inbox.txt and your notes stay as they are.

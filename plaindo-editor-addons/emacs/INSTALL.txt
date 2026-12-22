@@ -1,0 +1,22 @@
+GTD.txt for Emacs
+
+
+INSTALL
+
+1. Create a folder named gtdtxt in your Emacs folder, usually ~/.emacs.d
+2. Copy gtdtxt-mode.el into it.
+3. Add these lines to your Emacs init file:
+
+   (add-to-list 'load-path (expand-file-name "gtdtxt/" user-emacs-directory))
+   (require 'gtdtxt-mode)
+
+4. Restart Emacs and open your inbox.txt.
+
+
+UNINSTALL
+
+1. Remove the two lines from your init file.
+2. Delete the gtdtxt folder.
+3. Restart Emacs.
+
+Your lists stay as they are.

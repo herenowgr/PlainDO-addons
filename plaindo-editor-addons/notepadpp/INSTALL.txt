@@ -1,0 +1,32 @@
+GTD.txt for Notepad++ (Windows)
+
+You need the PythonScript 3 plugin for Notepad++:
+https://github.com/bruderstein/PythonScript/releases
+
+
+INSTALL
+
+1. In Notepad++, open Plugins > Python Script > New Script. The window
+   shows your scripts folder. Close it without saving.
+2. Copy gtdtxt_syntax.py into that folder.
+3. Run Plugins > Python Script > Scripts > gtdtxt_syntax
+
+To start it with Notepad++ every time:
+
+1. Add these lines to startup.py in the same folder. Create the file if it
+   does not exist.
+
+   import gtdtxt_syntax
+   gtdtxt_syntax.install()
+
+2. Open Plugins > Python Script > Configuration and set Initialisation to
+   ATSTARTUP.
+
+
+UNINSTALL
+
+1. Remove the two lines from startup.py, if you added them.
+2. Delete gtdtxt_syntax.py from the scripts folder.
+3. Restart Notepad++.
+
+Your lists stay as they are.

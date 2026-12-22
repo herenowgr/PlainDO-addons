@@ -1,0 +1,38 @@
+PlainDo Quick Capture for Firefox (Windows)
+
+You need Firefox 140 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+
+INSTALL
+
+1. Double-click PlainDo-Capture-Helper.exe in this folder.
+   A message tells you when it is ready. Windows may warn about an
+   unknown publisher, because the helper is not signed.
+2. In Firefox, open about:addons
+3. Select the gear, then "Install Add-on From File...", and choose
+   PlainDo-Quick-Capture-Firefox.xpi from this folder.
+4. Select Add.
+
+Firefox says that the add-on needs your browsing activity and website
+content. This is the page or text you choose to save. The add-on gives it
+to the helper on your computer. Nothing is sent over the internet.
+
+You can delete this folder when you finish. To update, do the same steps
+with the new package.
+
+
+FIRST USE
+
+Click the PlainDo Quick Capture button in the toolbar and choose the
+folder with your inbox.txt. Then right-click a page to save it.
+
+
+UNINSTALL
+
+1. In Firefox, open about:addons and remove "PlainDo Quick Capture".
+2. Open Windows Settings > Apps.
+3. Find "PlainDo Capture Helper" and select Uninstall.
+
+Your inbox.txt and everything you saved stay as they are.
+Thunderbird uses the same helper. Keep it if you also use Quick Capture there.

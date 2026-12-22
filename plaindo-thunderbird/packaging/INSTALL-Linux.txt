@@ -1,0 +1,40 @@
+PlainDo Quick Capture for Thunderbird (Linux)
+
+You need Thunderbird 140 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+
+INSTALL
+
+1. Open a terminal in this folder and run:
+
+   ./plaindo-capture-helper --install
+
+2. In Thunderbird, open Add-ons and Themes.
+3. Select the gear, then "Install Add-on From File...".
+4. Choose PlainDo-Thunderbird.xpi from this folder.
+
+The Snap and Flatpak versions of Thunderbird may block the helper. If so, use
+Thunderbird from your distribution's packages or from its official website.
+
+Keep PlainDo-Thunderbird.xpi until the add-on is installed. After that
+you can delete this folder.
+
+
+FIRST USE
+
+1. Open an email and select "Save to PlainDo Inbox".
+2. Select "Choose folder" and pick the folder with your inbox.txt.
+3. Select "Save to PlainDo Inbox" again.
+
+
+UNINSTALL
+
+1. In Thunderbird, open Add-ons and Themes and remove
+   "PlainDo Quick Capture for Thunderbird".
+2. Open a terminal and run:
+
+   ~/.local/share/plaindo-capture-helper/plaindo-capture-helper --uninstall
+
+Your inbox.txt and everything you saved stay as they are.
+Firefox uses the same helper. Keep it if you also use Quick Capture there.

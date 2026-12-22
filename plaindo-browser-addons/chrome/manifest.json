@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "PlainDo Quick Capture",
+  "version": "0.3.1",
+  "description": "Save a web page to your GTD.txt Inbox or save selected text as a Markdown note.",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "contextMenus", "scripting", "storage"],
+  "icons": { "32": "icon-32.png", "128": "icon-128.png" },
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "PlainDo Quick Capture",
+    "default_icon": { "32": "icon-32.png" }
+  },
+  "options_ui": { "page": "capture.html", "open_in_tab": true },
+  "web_accessible_resources": [
+    { "resources": ["inline.html"], "matches": ["http://*/*", "https://*/*"] }
+  ]
+}

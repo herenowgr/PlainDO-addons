@@ -1,0 +1,31 @@
+{
+  "name": "gtdtxt-vscode",
+  "displayName": "GTD.txt",
+  "description": "GTD.txt file recognition and syntax highlighting with the PlainDo colors.",
+  "version": "0.1.2",
+  "publisher": "plaindo",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/herenowgr/PlainDo-addons.git",
+    "directory": "plaindo-editor-addons/gtdtxt-vscode"
+  },
+  "icon": "icon.png",
+  "engines": { "vscode": "^1.74.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.cjs",
+  "files": ["extension.cjs", "icon.png", "LICENSE", "Core-LICENSE.txt", "README.md"],
+  "activationEvents": ["onLanguage:gtdtxt", "onStartupFinished"],
+  "contributes": {
+    "languages": [
+      { "id": "gtdtxt", "aliases": ["GTD.txt"] }
+    ]
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@plaindo/gtdtxt-core": "https://github.com/herenowgr/PlainDo-core/releases/download/v0.1.8/plaindo-gtdtxt-core-0.1.8.tgz",
+    "esbuild": "0.28.2"
+  }
+}

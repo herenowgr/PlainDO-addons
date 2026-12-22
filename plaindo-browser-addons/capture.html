@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PlainDo Quick Capture</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="capture.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>PlainDo Quick Capture</h1>
+      <div id="destination" class="destination">
+        <p id="collection-name">Choose your GTD.txt collection</p>
+        <button id="choose" type="button" disabled>Choose collection</button>
+      </div>
+      <div id="preferences" class="destination" hidden>
+        <div>
+          <label for="change-folder">Note folder</label>
+          <p id="note-folder">files/clips/</p>
+        </div>
+        <button id="change-folder" type="button">Change</button>
+      </div>
+      <form id="capture" hidden>
+        <div id="source" class="source" hidden>
+          <strong id="source-title"></strong>
+          <p id="source-url"></p>
+        </div>
+        <div id="note-field" hidden>
+          <label for="note">Short note</label>
+          <input id="note" type="text" maxlength="240" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button id="save" type="submit" class="primary" disabled>Save</button>
+        </div>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

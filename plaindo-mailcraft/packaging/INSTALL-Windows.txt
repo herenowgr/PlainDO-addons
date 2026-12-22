@@ -1,0 +1,46 @@
+PlainDo Quick Capture for MailCraft (Windows)
+
+You need MailCraft 0.18 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+IMPORTANT: OTHER PROGRAMS COULD READ AND MOVE YOUR EMAIL
+This uses MailCraft's control channel, which is off by default. While it is
+on, any program on your computer that reads the channel's key can read and
+move your email. MailCraft asks you before it sends or permanently deletes.
+
+
+INSTALL
+
+1. Double-click PlainDo-Capture-Helper.exe in this folder.
+   A message tells you when it is ready. Windows may warn about an
+   unknown publisher, because the helper is not signed.
+2. In ArtCraft Launcher, open MailCraft and select "Launch options...".
+3. Paste these options and save:
+
+   --control 7991 --control-agents-only
+
+4. Close MailCraft completely and open it from the launcher.
+5. In PlainDo, open Settings > Add-ons, select Connect next to MailCraft
+   and then "Check connection".
+   Without PlainDo, run this in Command Prompt:
+
+   "%LOCALAPPDATA%\PlainDoCaptureHelper\plaindo-capture-helper.exe" --mailcraft on
+
+
+FIRST USE
+
+1. Select one email in MailCraft and press Ctrl+Alt+M.
+2. Choose the folder with your inbox.txt.
+
+
+UNINSTALL
+
+1. In PlainDo, open Settings > Add-ons > MailCraft and select Disconnect.
+2. In ArtCraft Launcher, clear the launch options of MailCraft and start
+   it again. This closes the control channel.
+3. Open Windows Settings > Apps, find "PlainDo Capture Helper" and select
+   Uninstall.
+
+Your inbox.txt and everything you saved stay as they are.
+Firefox and Thunderbird use the same helper. Keep it if you also use
+Quick Capture there.
