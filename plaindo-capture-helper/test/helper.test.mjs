@@ -1,0 +1,314 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile, chmod } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const windows = process.platform === 'win32';
+const host = process.env.PLAINDO_HELPER
+  ?? fileURLToPath(new URL(`../target/release/plaindo-capture-helper${windows ? '.exe' : ''}`, import.meta.url));
+
+async function run(args, input, env) {
+  const child = spawn(host, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...env } });
+  const chunks = [];
+  child.stdout.on('data', (chunk) => chunks.push(chunk));
+  const exit = new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', resolve);
+  });
+  child.stdin.on('error', () => {});
+  child.stdin.end(input);
+  return { code: await exit, output: Buffer.concat(chunks) };
+}
+
+function frame(value) {
+  const payload = Buffer.from(JSON.stringify(value));
+  const length = Buffer.alloc(4);
+  length.writeUInt32LE(payload.length);
+  return Buffer.concat([length, payload]);
+}
+
+async function send(args, input, env) {
+  const { code, output } = await run(args, input, env);
+  assert.equal(code, 0);
+  assert.equal(output.readUInt32LE(), output.length - 4);
+  return JSON.parse(output.subarray(4).toString('utf8'));
+}
+
+async function collection(t, client) {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'plaindo-helper-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const config = join(root, 'test-config.json');
+  const inbox = join(root, 'inbox.txt');
+  const request = (op, capture) => send(['--test-settings', client, config], frame({ op, capture }));
+  const connect = () => writeFile(config, JSON.stringify({ root, folder: 'files/clips' }));
+  return { root, config, inbox, request, connect };
+}
+
+test('Firefox captures pages, edits, notes and retries', async (t) => {
+  const { root, inbox, request, connect } = await collection(t, 'firefox');
+  assert.deepEqual(await request('getCollection'), { ok: true, result: null });
+  await connect();
+  await writeFile(inbox, '\uFEFFExisting task\r\n');
+  const configured = await request('getCollection');
+  assert.equal(configured.result.folder, 'files/clips');
+
+  const page = { kind: 'page', title: 'Page title', url: 'https://example.test/page' };
+  const first = await request('quickSave', page);
+  assert.equal(first.result.status, 'saved');
+  assert.match(first.result.record, /^\d{4}-\d{2}-\d{2} Page title — https:\/\/example\.test\/page$/u);
+  assert.equal((await request('quickSave', page)).result.status, 'duplicate');
+  const edit = { ...page, kind: 'edit', record: first.result.record, text: 'Follow up' };
+  assert.equal((await request('quickSave', edit)).result.status, 'saved');
+  assert.match(await readFile(inbox, 'utf8'), /^\uFEFFExisting task\r\n[^\r\n]+ — Follow up\r\n$/u);
+  assert.equal((await request('quickSave', { ...edit, text: 'Different note' })).code, 'conflict');
+
+  const selection = { ...page, kind: 'selection', title: 'Long passage', selection: 'One\n\nTwo' };
+  const selected = await request('quickSave', selection);
+  assert.equal(selected.result.path, 'files/clips/long-passage.md');
+  assert.match(selected.result.record, /See note “Long passage” file:files\/clips\/long-passage\.md$/u);
+  assert.equal(await readFile(join(root, selected.result.path), 'utf8'),
+    '# Long passage\n\nSource: https://example.test/page\n\nOne\n\nTwo\n');
+  assert.equal((await request('quickSave', selection)).result.status, 'duplicate');
+  assert.deepEqual(await readdir(join(root, 'files/clips')), ['long-passage.md']);
+  const different = await request('quickSave', { ...selection, selection: 'Different excerpt' });
+  assert.equal(different.result.path, 'files/clips/long-passage-2.md');
+  assert.equal((await request('quickSave', { ...selection, kind: 'note-link', path: 'files/../outside.md' })).code, 'permission');
+
+  const original = await readFile(inbox);
+  await writeFile(inbox, Buffer.from([255]));
+  const partial = await request('quickSave', { ...selection, title: 'Retry example' });
+  assert.equal(partial.code, 'partial');
+  assert.equal(partial.path, 'files/clips/retry-example.md');
+  await writeFile(inbox, original);
+  const retry = await request('quickSave', { ...selection, kind: 'note-link', title: 'Retry example', path: partial.path });
+  assert.equal(retry.result.status, 'saved');
+  assert.equal((await request('quickSave', { ...page, url: 'file:///local' })).code, 'input');
+  const literal = await request('quickSave', { ...page, title: 'Find +project @home file:bad id:3 h:2' });
+  assert.match(literal.result.record, /Find “\+project” “@home” “file:bad” “id:3” h:2/u);
+});
+
+test('Thunderbird saves a dated plain text reference', async (t) => {
+  const { inbox, request, connect } = await collection(t, 'thunderbird');
+  assert.deepEqual(await request('getCollection'), { ok: true, result: null });
+  const capture = { subject: 'Ανανέωση συμβολαίου', messageId: '<abc123@example.org>' };
+  assert.equal((await request('saveThunderbird', capture)).code, 'setup');
+  await writeFile(inbox, '\uFEFFExisting task\r\n');
+  await connect();
+  const first = await request('saveThunderbird', capture);
+  assert.equal(first.result.status, 'saved');
+  assert.match(first.result.record, /^\d{4}-\d{2}-\d{2} Ανανέωση συμβολαίου — Open in Thunderbird \(mid:abc123@example\.org\)$/u);
+  assert.equal((await request('saveThunderbird', { ...capture, messageId: 'abc123@example.org' })).result.status, 'duplicate');
+  assert.equal(await readFile(inbox, 'utf8'), `\uFEFFExisting task\r\n${first.result.record}\r\n`);
+
+  const literal = await request('saveThunderbird', {
+    subject: 'Reply\r\n+project @office file:bad id:3',
+    messageId: 'a+b=c/d%odd@example.org',
+  });
+  assert.match(literal.result.record, /Reply “\+project” “@office” “file:bad” “id:3” — Open in Thunderbird \(mid:a%2Bb%3Dc%2Fd%25odd@example\.org\)$/u);
+  const addressLiteral = await request('saveThunderbird', { ...capture, messageId: 'a%z@[127.0.0.1]' });
+  assert.match(addressLiteral.result.record, /\(mid:a%25z@%5B127\.0\.0\.1%5D\)$/u);
+  const noSubject = await request('saveThunderbird', { subject: '', messageId: 'empty@example.org' });
+  assert.match(noSubject.result.record, /\(No subject\) — Open in Thunderbird/u);
+
+  const before = await readFile(inbox, 'utf8');
+  for (const messageId of ['', 'missing-at', 'abc@example.org\r\nnext', 'abc)@example.org', 'abc%27@example.org', 'abc@[]', 'abc@["]']) {
+    assert.equal((await request('saveThunderbird', { ...capture, messageId })).code, 'input');
+  }
+  assert.equal((await request('quickSave', { kind: 'page', title: 'Forbidden', url: 'https://example.org' })).code, 'input');
+  assert.equal(await readFile(inbox, 'utf8'), before);
+});
+
+test('simultaneous captures all reach the Inbox', async (t) => {
+  const { root, inbox, request, connect } = await collection(t, 'firefox');
+  await connect();
+  await writeFile(inbox, '');
+  const pages = Array.from({ length: 12 }, (_, index) => ({ kind: 'page', title: `Page ${index}`, url: `https://example.test/${index}` }));
+  const results = await Promise.all(pages.map((page) => request('quickSave', page)));
+  assert.ok(results.every((reply) => reply.result?.status === 'saved'));
+  assert.equal((await readFile(inbox, 'utf8')).split('\n').length, 12);
+  assert.deepEqual((await readdir(root)).filter((name) => name.endsWith('.tmp')), []);
+});
+
+test('malformed messages get an answer', async (t) => {
+  const { config } = await collection(t, 'firefox');
+  const args = ['--test-settings', 'firefox', config];
+  const long = Buffer.alloc(4);
+  long.writeUInt32LE(900_001);
+  assert.equal((await send(args, long)).code, 'input');
+  assert.equal((await send(args, Buffer.from([9, 0, 0, 0, 123]))).code, 'input');
+  assert.equal((await send(args, Buffer.from([2, 0, 0, 0, 255, 254]))).code, 'input');
+});
+
+test('links and read-only collections are refused or kept', { skip: windows }, async (t) => {
+  const { root, config, inbox, request, connect } = await collection(t, 'firefox');
+  const page = { kind: 'page', title: 'Page', url: 'https://example.test/' };
+  await connect();
+  await writeFile(inbox, 'Existing\n');
+  await chmod(inbox, 0o640);
+  assert.equal((await request('quickSave', page)).result.status, 'saved');
+  assert.equal((await stat(inbox)).mode & 0o777, 0o640);
+  const link = `${root}-link`;
+  await symlink(root, link);
+  t.after(() => rm(link));
+  await writeFile(config, JSON.stringify({ root: link, folder: 'files/clips' }));
+  assert.equal((await request('quickSave', page)).code, 'permission');
+});
+
+test('installation registers both applications and can be undone', { skip: windows }, async (t) => {
+  const { root } = await collection(t, 'firefox');
+  const env = { HOME: root, XDG_DATA_HOME: '', XDG_CONFIG_HOME: '' };
+  assert.equal((await run(['--install'], '', env)).code, 0);
+  assert.equal((await run(['--install'], '', env)).code, 0);
+  const manifests = join(root, process.platform === 'darwin'
+    ? 'Library/Application Support/Mozilla/NativeMessagingHosts' : '.mozilla/native-messaging-hosts');
+  for (const [name, id] of [['eu.plaindo.quick_capture', 'quick-capture@plaindo.eu'], ['eu.plaindo.thunderbird_capture', 'thunderbird-capture@plaindo.eu']]) {
+    const manifest = JSON.parse(await readFile(join(manifests, `${name}.json`), 'utf8'));
+    assert.deepEqual([manifest.name, manifest.type, manifest.allowed_extensions], [name, 'stdio', [id]]);
+    assert.equal((await stat(manifest.path)).mode & 0o111, 0o111);
+    const child = spawn(manifest.path, [join(manifests, `${name}.json`), id], { env: { ...process.env, ...env } });
+    const chunks = [];
+    child.stdout.on('data', (chunk) => chunks.push(chunk));
+    child.stdin.end(frame({ op: 'getCollection' }));
+    await new Promise((resolve) => child.once('close', resolve));
+    assert.deepEqual(JSON.parse(Buffer.concat(chunks).subarray(4)), { ok: true, result: null });
+  }
+  assert.equal((await run(['--uninstall'], '', env)).code, 0);
+  assert.deepEqual(await readdir(manifests), []);
+  const left = await readdir(root, { recursive: true });
+  assert.deepEqual(left.filter((name) => /helper|quick_capture|thunderbird_capture/u.test(name)), []);
+});
+
+/** A stand-in for MailCraft's control channel, with its own settings folder and the helper's own settings. */
+async function mailcraft(t, messages) {
+  const { root, inbox } = await collection(t, 'mailcraft');
+  const key = 'ab'.repeat(32);
+  const state = { selected: [], module: 'mail', opening: false, impostor: false, focused: 0, requests: [] };
+  const execute = (command, params) => {
+    if (command === 'folder.list') {
+      const folder = (id, kind, folders = []) => ({ id, kind, folders });
+      return { accounts: [{ folders: [folder(1, 'inbox', [folder(2, 'custom')]), folder(3, 'deleted'), folder(4, 'archive')] }] };
+    }
+    if (command === 'mail.list') {
+      const wanted = /^subject:"(.*)"$/u.exec(params.query)?.[1];
+      const found = messages.filter(({ folder, subject }) => folder === params.folder && (!wanted || subject.includes(wanted)));
+      return { messages: found.filter(({ under }) => !under).map(({ id }) => ({ id, conversation: messages.filter(({ under }) => under === id).map((m) => m.id) })) };
+    }
+    if (command === 'mail.get') return messages.find(({ id }) => id === params.id);
+    if (command === 'mail.select') return void (state.selected = [params.id]);
+    return undefined;
+  };
+  const answer = ({ method, params, key: given, agent }) => {
+    if (method === 'auth.challenge') {
+      const secret = state.impostor ? 'cd'.repeat(32) : key;
+      return { ok: true, result: { proof: createHmac('sha256', secret).update(`mailcraft-control-v1 ${params.nonce}`).digest('hex') } };
+    }
+    if (given !== key) return { ok: false, error: 'wrong key' };
+    assert.deepEqual(agent, { allow: [] });
+    if (method === 'app.status') return { ok: true, result: {} };
+    if (state.opening) return { ok: false, error: 'the mailbox is still opening' };
+    if (method === 'ui.inspect') return { ok: true, result: { view: { module: state.module }, selection: { messages: state.selected } } };
+    if (method === 'ui.focus') return { ok: true, result: void (state.focused += 1) ?? {} };
+    return { ok: true, result: execute(params.command, params.params) ?? {} };
+  };
+  const server = createServer((socket) => {
+    let text = '';
+    socket.on('error', () => {});
+    socket.on('data', (chunk) => {
+      text += chunk;
+      for (let end = text.indexOf('\n'); end >= 0; end = text.indexOf('\n')) {
+        const request = JSON.parse(text.slice(0, end));
+        text = text.slice(end + 1);
+        state.requests.push(request);
+        socket.write(`${JSON.stringify(answer(request))}\n`);
+      }
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const env = { APPDATA: root, LOCALAPPDATA: root, HOME: root, XDG_CONFIG_HOME: '', XDG_DATA_HOME: '', PLAINDO_HELPER_QUIET: '1' };
+  const channel = join(root, { win32: 'MailCraft', darwin: 'Library/Application Support/MailCraft' }[process.platform] ?? '.config/mailcraft');
+  const settings = join(root, {
+    win32: 'PlainDoMailCraftCapture/collection.json',
+    darwin: 'Library/Application Support/PlainDoCaptureHelper/eu.plaindo.mailcraft_capture.json',
+  }[process.platform] ?? '.config/plaindo-capture-helper/eu.plaindo.mailcraft_capture.json');
+  await mkdir(channel, { recursive: true });
+  await mkdir(dirname(settings), { recursive: true });
+  await writeFile(join(channel, `control-key.local-${port}`), key);
+  await writeFile(settings, JSON.stringify({ root, folder: 'files/clips' }));
+  await writeFile(inbox, 'Existing\n');
+  const command = async (...args) => JSON.parse((await run(['--mailcraft', ...args], '', env)).output.toString('utf8'));
+  return { root, env, inbox, state, channel, command };
+}
+
+const emails = [
+  { id: 11, folder: 1, subject: 'Invoice for +project', messageId: '<invoice@example.org>' },
+  { id: 12, folder: 1, subject: 'Offer', messageId: 'offer@example.org' },
+  { id: 13, folder: 1, subject: 'Offer', messageId: 'offer-reply@example.org', under: 12 },
+  { id: 14, folder: 2, subject: 'Offer', messageId: 'offer-nested@example.org' },
+  { id: 15, folder: 3, subject: 'Offer', messageId: 'offer-deleted@example.org' },
+];
+
+test('MailCraft saves the selected email', async (t) => {
+  const { inbox, state, command } = await mailcraft(t, emails);
+  assert.equal((await command('save')).code, 'input');
+  state.selected = [11, 12];
+  assert.match((await command('save')).error, /only one/u);
+  state.selected = [11];
+  state.module = 'calendar';
+  assert.equal((await command('save')).code, 'input');
+  state.module = 'mail';
+  const saved = await command('save');
+  assert.equal(saved.result.status, 'saved');
+  assert.match(saved.result.record, /^\d{4}-\d{2}-\d{2} Invoice for “\+project” — Open in MailCraft \(mid:invoice@example\.org\)$/u);
+  assert.equal((await command('save')).result.status, 'duplicate');
+  assert.equal(await readFile(inbox, 'utf8'), `Existing\n${saved.result.record}\n`);
+  state.opening = true;
+  assert.match((await command('save')).error, /still opening/u);
+});
+
+test('MailCraft opens a saved email from any folder', async (t) => {
+  const { state, command } = await mailcraft(t, emails);
+  for (const [id, title] of [['invoice@example.org', 'Invoice for “+project”'], ['offer@example.org', 'Offer'], ['<offer-reply@example.org>', 'Offer'],
+    ['offer-nested@example.org', 'Renamed'], ['offer-deleted@example.org', '']]) {
+    assert.deepEqual(await command('open', id, title), { ok: true, result: { status: 'opened' } });
+    assert.deepEqual(state.selected, [emails.find(({ messageId }) => messageId.replace(/[<>]/gu, '') === id.replace(/[<>]/gu, '')).id]);
+  }
+  assert.equal(state.focused, 5);
+  assert.equal((await command('open', 'gone@example.org', 'Offer')).code, 'missing');
+});
+
+test('MailCraft must prove it wrote the key', async (t) => {
+  const { state, channel, command } = await mailcraft(t, emails);
+  assert.equal((await command('status')).result.open, true);
+  state.impostor = true;
+  state.requests.length = 0;
+  assert.equal((await command('save')).code, 'closed');
+  assert.ok(state.requests.every((request) => request.method === 'auth.challenge' && !('key' in request)));
+  await rm(channel, { recursive: true });
+  assert.equal((await command('save')).code, 'closed');
+  assert.equal((await command('status')).result.open, false);
+  assert.equal((await command('unknown')).code, 'input');
+});
+
+test('the MailCraft shortcut can be added, changed and removed', { skip: !windows }, async (t) => {
+  const { root, env, command } = await mailcraft(t, emails);
+  assert.equal((await command('on')).code, 'setup');
+  await mkdir(join(root, 'PlainDoCaptureHelper'));
+  await copyFile(host, join(root, 'PlainDoCaptureHelper/plaindo-capture-helper.exe'));
+  assert.equal((await command('on')).result.shortcut, 'Ctrl+Alt+M');
+  assert.equal((await command('on', 'ctrl+alt+shift+7')).result.shortcut, 'Ctrl+Alt+Shift+7');
+  assert.equal((await command('on', 'Ctrl+M')).code, 'input');
+  const menu = join(env.APPDATA, 'Microsoft/Windows/Start Menu/Programs');
+  assert.deepEqual(await readdir(menu), ['Save MailCraft email to PlainDo.lnk']);
+  assert.equal((await command('off')).ok, true);
+  assert.equal((await command('off')).ok, true);
+  assert.deepEqual(await readdir(menu), []);
+  assert.equal((await command('status')).result.shortcut, null);
+  assert.deepEqual(await readdir(join(root, 'PlainDoMailCraftCapture')), []);
+});

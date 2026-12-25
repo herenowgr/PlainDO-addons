@@ -1,0 +1,48 @@
+name: Prepare the Obsidian repository snapshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: obsidian-repository
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Stage and verify the snapshot
+        run: |
+          snapshot="$RUNNER_TEMP/obsidian-snapshot"
+          receipt="$RUNNER_TEMP/obsidian-release"
+          git init --initial-branch=main "$snapshot"
+          node plaindo-obsidian/stage-repository.mjs "$snapshot"
+          cd "$snapshot"
+          version="$(jq -er .version manifest.json)"
+          test "$version" = "$(jq -er .version package.json)"
+          test "$version" = "$(jq -er '.version' package-lock.json)"
+          git add --all
+          git -c user.name=PlainDo -c user.email=hello@plaindo.eu commit -m 'Initial commit'
+          npm ci
+          npm test
+          npm run build
+          git diff --exit-code
+          mkdir -p "$receipt"
+          git bundle create "$receipt/source.bundle" HEAD
+          printf '%s\n' "$GITHUB_SHA" > "$receipt/SOURCE-SHA.txt"
+          git rev-parse HEAD > "$receipt/SNAPSHOT-SHA.txt"
+          cp main.js manifest.json styles.css "$receipt/"
+          cd "$receipt"
+          sha256sum source.bundle SOURCE-SHA.txt SNAPSHOT-SHA.txt main.js manifest.json styles.css > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: obsidian-release-${{ github.sha }}
+          path: ${{ runner.temp }}/obsidian-release/
+          if-no-files-found: error

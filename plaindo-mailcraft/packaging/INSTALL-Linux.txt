@@ -1,0 +1,45 @@
+PlainDo Quick Capture for MailCraft (Linux)
+
+You need MailCraft 0.18 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+IMPORTANT: OTHER PROGRAMS COULD READ AND MOVE YOUR EMAIL
+This uses MailCraft's control channel, which is off by default. While it is
+on, any program on your computer that reads the channel's key can read and
+move your email. MailCraft asks you before it sends or permanently deletes.
+
+
+INSTALL
+
+This version has not been tested with MailCraft on Linux yet.
+
+1. Open a terminal in this folder and run:
+
+   ./plaindo-capture-helper --install
+
+2. Start MailCraft with these options:
+
+   --control 7991 --control-agents-only
+
+3. In your desktop's keyboard settings, add a shortcut for this command:
+
+   ~/.local/share/plaindo-capture-helper/plaindo-capture-helper --mailcraft save
+
+
+FIRST USE
+
+1. Select one email in MailCraft and press your shortcut.
+2. Choose the folder with your inbox.txt.
+
+
+UNINSTALL
+
+1. Remove the shortcut from your keyboard settings.
+2. Start MailCraft without the options. This closes the control channel.
+3. Open a terminal and run:
+
+   ~/.local/share/plaindo-capture-helper/plaindo-capture-helper --uninstall
+
+Your inbox.txt and everything you saved stay as they are.
+Firefox and Thunderbird use the same helper. Keep it if you also use
+Quick Capture there.

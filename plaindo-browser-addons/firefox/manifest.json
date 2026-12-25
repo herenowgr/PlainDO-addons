@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "PlainDo Quick Capture",
+  "version": "0.3.3",
+  "description": "Save a web page to your GTD.txt Inbox or save selected text as a Markdown note.",
+  "permissions": ["activeTab", "contextMenus", "scripting", "storage", "nativeMessaging"],
+  "icons": { "32": "icon-32.png", "128": "icon-128.png" },
+  "background": { "scripts": ["background.js"] },
+  "action": {
+    "default_title": "PlainDo Quick Capture",
+    "default_icon": { "32": "icon-32.png" }
+  },
+  "options_ui": { "page": "capture.html", "open_in_tab": true },
+  "web_accessible_resources": [
+    { "resources": ["inline.html"], "matches": ["http://*/*", "https://*/*"] }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "quick-capture@plaindo.eu",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["browsingActivity", "websiteContent"] }
+    }
+  }
+}

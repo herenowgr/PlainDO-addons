@@ -1,0 +1,65 @@
+PlainDo Quick Capture for MailCraft (Windows)
+
+You need MailCraft 0.18 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+IMPORTANT: OTHER PROGRAMS COULD READ AND MOVE YOUR EMAIL
+This uses MailCraft's control channel, which is off by default. While it is
+on, any program on your computer that reads the channel's key can read and
+move your email. MailCraft asks you before it sends or permanently deletes.
+
+
+INSTALL
+
+1. Double-click PlainDo-Capture-Helper.exe in this folder.
+   A message tells you when it is ready. Windows may warn about an
+   unknown publisher, because the helper is not signed.
+2. Close MailCraft completely. In ArtCraft Launcher, open MailCraft's
+   "Launch options...", paste these arguments, save and reopen the app:
+
+   --control 7991 --control-agents-only
+
+   To start MailCraft directly, substitute the full installed desktop
+   executable path below. The Command Prompt line can also be the Target
+   of a Windows shortcut.
+
+   PowerShell:
+   & 'C:\path\to\MailCraft.exe' --control 7991 --control-agents-only
+
+   Command Prompt or shortcut target:
+   "C:\path\to\MailCraft.exe" --control 7991 --control-agents-only
+
+3. In PlainDo, open Settings > Add-ons, select Connect next to MailCraft,
+   then "Check connection". For standalone setup, use the Capture Helper:
+
+   PowerShell:
+   & "$env:LOCALAPPDATA\PlainDoCaptureHelper\plaindo-capture-helper.exe" --mailcraft on
+
+   Command Prompt:
+   "%LOCALAPPDATA%\PlainDoCaptureHelper\plaindo-capture-helper.exe" --mailcraft on
+
+   "on" registers Ctrl+Alt+M and checks the channel. The response includes
+   "open": true if MailCraft answers. Run the same command with "status"
+   in place of "on" to check it again. PowerShell uses & to run the quoted
+   path and $env:LOCALAPPDATA to get the environment variable.
+
+FIRST USE
+
+1. Select one email in MailCraft and press Ctrl+Alt+M.
+2. Choose the folder with your inbox.txt.
+3. "Saved to Inbox" confirms the entry was written. Repeating the capture
+   for the same email on the same day shows "Already saved to Inbox today".
+
+
+UNINSTALL
+
+1. In PlainDo, open Settings > Add-ons > MailCraft and select Disconnect.
+   For standalone setup, run the Capture Helper command with "--mailcraft off".
+2. Close MailCraft and remove the control arguments from the launcher or
+   shortcut you use to start it.
+3. Open Windows Settings > Apps, find "PlainDo Capture Helper" and select
+   Uninstall.
+
+Your inbox.txt and everything you saved stay as they are.
+Firefox and Thunderbird use the same helper. Keep it if you also use
+Quick Capture there.

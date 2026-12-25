@@ -1,0 +1,25 @@
+# Local project records and agent instructions
+AGENTS.md
+BACKLOG.md
+CHANGELOG.md
+CHANGELOG/
+
+# Dependencies, caches, and build outputs
+node_modules/
+.npm-cache/
+dist/
+__pycache__/
+*.py[cod]
+
+# Generated extension packages and native helpers
+/plaindo-browser-addons/chrome/PlainDo-Quick-Capture-Chrome.zip
+/plaindo-browser-addons/firefox/PlainDo-Quick-Capture-Firefox.xpi
+/plaindo-browser-addons/firefox/PlainDo-Quick-Capture-Firefox-Windows.zip
+/plaindo-editor-addons/gtdtxt-vscode/gtdtxt-vscode-*.vsix
+/plaindo-obsidian/GTD.txt-for-Obsidian-*.zip
+
+# Local test and OS files
+/plaindo-browser-addons/chrome/demo-local-collection/
+.DS_Store
+Thumbs.db
+Desktop.ini

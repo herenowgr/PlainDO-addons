@@ -1,0 +1,23 @@
+:root {
+  color-scheme: light dark;
+  font: menu;
+}
+
+body {
+  min-width: 17rem;
+  max-width: 23rem;
+  margin: 0;
+  padding: 1rem;
+  color: CanvasText;
+  background: Canvas;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  margin-top: .75rem;
+  padding: .35rem .7rem;
+  font: inherit;
+}

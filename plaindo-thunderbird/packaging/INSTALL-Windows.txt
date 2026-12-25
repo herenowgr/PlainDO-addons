@@ -1,0 +1,39 @@
+PlainDo Quick Capture for Thunderbird (Windows)
+
+You need Thunderbird 140 or later and a folder with an inbox.txt file.
+The file can be empty.
+
+
+INSTALL
+
+1. Double-click PlainDo-Capture-Helper.exe in this folder.
+   A message tells you when it is ready. Windows may warn about an
+   unknown publisher, because the helper is not signed.
+2. In Thunderbird, open Add-ons and Themes.
+3. Select the gear, then "Install Add-on From File...".
+4. Choose PlainDo-Thunderbird.xpi from this folder.
+
+Keep PlainDo-Thunderbird.xpi until the add-on is installed. After that
+you can delete this folder.
+
+
+FIRST USE
+
+Right-click a message or the selected rows in the message list and choose
+"Save to PlainDo Inbox". Each selected message gets its own line. The
+button on an open message also works.
+
+The first time, select "Choose folder" and pick the folder with your
+inbox.txt. If you used the toolbar button, return to the message and
+select "Save to PlainDo Inbox" again.
+
+
+UNINSTALL
+
+1. In Thunderbird, open Add-ons and Themes and remove
+   "PlainDo Quick Capture for Thunderbird".
+2. Open Windows Settings > Apps.
+3. Find "PlainDo Capture Helper" and select Uninstall.
+
+Your inbox.txt and everything you saved stay as they are.
+Firefox uses the same helper. Keep it if you also use Quick Capture there.
