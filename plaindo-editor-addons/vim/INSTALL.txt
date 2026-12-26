@@ -1,0 +1,27 @@
+GTD.txt for Vim and Neovim
+
+
+INSTALL
+
+1. Open your editor's settings folder. Create it if it does not exist.
+
+   Vim on Windows:        %USERPROFILE%\vimfiles
+   Vim on macOS, Linux:   ~/.vim
+   Neovim:                run  :echo stdpath('config')  to see it
+
+2. Copy the folders autoload, ftdetect and syntax into it. If folders with
+   these names exist, add the files to them.
+3. Restart the editor and open your inbox.txt.
+
+If you see no colors, run  :syntax enable
+
+
+UNINSTALL
+
+Delete these three files from the same settings folder:
+
+   autoload/gtdtxt.vim
+   ftdetect/gtdtxt.vim
+   syntax/gtdtxt.vim
+
+Your lists stay as they are.
