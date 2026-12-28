@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "PlainDo Quick Capture for Thunderbird",
+  "version": "0.3.2",
+  "description": "Save a message subject and Thunderbird link to your GTD.txt Inbox.",
+  "permissions": ["messagesRead", "nativeMessaging", "menus"],
+  "background": { "scripts": ["background.mjs"], "type": "module" },
+  "message_display_action": {
+    "default_title": "Save to PlainDo Inbox",
+    "default_popup": "capture.html",
+    "default_icon": "icon-32.png"
+  },
+  "options_ui": { "page": "setup.html", "open_in_tab": true },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "thunderbird-capture@plaindo.eu",
+      "strict_min_version": "140.0"
+    }
+  }
+}

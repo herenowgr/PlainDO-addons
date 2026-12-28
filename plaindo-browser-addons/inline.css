@@ -1,0 +1,65 @@
+/* Matches the light confirmation that contains this frame. */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 4px; /* Room for focus outlines. */
+  background: #fff;
+  color: #20232b;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #7c8596;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #245caa;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#save {
+  background: #245caa;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid #245caa;
+  outline-offset: 2px;
+}
+
+p { margin: 0; }
+
+#status:not(:empty) { margin-top: 12px; }
+
+[data-error="true"] { color: #a8262b; }
