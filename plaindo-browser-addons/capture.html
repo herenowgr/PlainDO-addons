@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PlainDo Quick Capture</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="capture.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>PlainDo Quick Capture</h1>
+      <p id="setup" hidden>Choose the folder that contains your GTD.txt lists.</p>
+      <div id="destination" class="row" hidden>
+        <div>
+          <strong>Collection</strong>
+          <p id="collection-name"></p>
+        </div>
+      </div>
+      <div id="preferences" class="row" hidden>
+        <div>
+          <label for="change-folder">Note folder</label>
+          <p id="note-folder">files/clips/</p>
+        </div>
+        <button id="change-folder" type="button">Change folder</button>
+      </div>
+      <form id="capture" hidden>
+        <div id="source" hidden>
+          <strong id="source-title"></strong>
+          <p id="source-url"></p>
+        </div>
+        <div id="note-field" hidden>
+          <label for="note">Short note</label>
+          <input id="note" type="text" maxlength="240" autocomplete="off">
+        </div>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+      <!-- Browser data notice -->
+      <div class="actions">
+        <button id="choose" type="button" class="primary" disabled>Choose collection</button>
+        <button id="cancel" type="button" hidden>Cancel</button>
+        <button id="save" type="submit" form="capture" class="primary" hidden>Save to Inbox</button>
+      </div>
+    </main>
+  </body>
+</html>

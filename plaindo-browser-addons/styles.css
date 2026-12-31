@@ -1,0 +1,130 @@
+:root {
+  color-scheme: light dark;
+  --background: #fafafa;
+  --surface: #fff;
+  --text: #20232b;
+  --muted: #555d6d;
+  --field-border: #7c8596;
+  --link: #245caa;
+  --field: color-mix(in srgb, var(--link) 11%, var(--surface));
+  --action: #245caa;
+  --danger: #a8262b;
+  font: 1rem/1.43 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #18181b;
+    --surface: #1d1d21;
+    --text: #f2f2f4;
+    --muted: #b2b2bc;
+    --field-border: #777984;
+    --link: #a9c5ff;
+    --danger: #ff9a9e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: 0.875rem/1.43 system-ui, sans-serif;
+}
+
+main, form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+main {
+  max-width: 400px;
+  margin-inline: auto;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 32rem) {
+  body { background: var(--background); }
+  main {
+    margin-block: 24px;
+    background: var(--surface);
+    border-radius: 6px;
+  }
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.33;
+}
+
+p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.notice { font-size: 0.8125rem; }
+[data-error="true"] { color: var(--danger); }
+
+label, strong {
+  display: block;
+  font-weight: 600;
+}
+
+#source-title { font-size: 0.9375rem; }
+#source-url, .row p { margin-block-start: 2px; }
+
+.row, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.row > div { flex: 1 1 124px; }
+.row button { padding-inline: 0; }
+.actions { justify-content: flex-end; gap: 8px; }
+[hidden], #status:empty, .actions:not(:has(button:not([hidden]))) { display: none; }
+
+input, button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 6px;
+}
+
+input {
+  width: 100%;
+  margin-block-start: 6px;
+  padding: 10px 16px;
+  font-size: 0.9375rem;
+  background: var(--field);
+}
+
+button {
+  padding: 9px 12px;
+  font-weight: 600;
+  color: var(--link);
+  background: transparent;
+  cursor: pointer;
+}
+
+.primary {
+  padding-inline: 16px;
+  background: var(--action);
+  color: #fff;
+}
+
+button:enabled:hover:not(.primary) { text-decoration: underline; }
+.primary:enabled:hover { background: color-mix(in srgb, var(--action) 90%, black); }
+button:disabled { opacity: 0.65; cursor: default; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+input:focus { outline: 2px solid var(--link); outline-offset: -2px; }
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  input, button { border: 1px solid var(--field-border); }
+}

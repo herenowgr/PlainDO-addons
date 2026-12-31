@@ -1,0 +1,11 @@
+.npm-cache/
+dist/
+node_modules/
+/chrome/demo-local-collection/
+/chrome/PlainDo-Quick-Capture-Chrome.zip
+/chrome/PlainDo-Quick-Capture-Chrome-Web-Store.zip
+/firefox/PlainDo-Quick-Capture-Firefox.xpi
+/firefox/PlainDo-Quick-Capture-Firefox-Windows.zip
+/firefox/PlainDo-Quick-Capture-Firefox-Linux.tar.gz
+/firefox/PlainDo-Quick-Capture-Firefox-source.zip
+/firefox/source/

@@ -1,0 +1,101 @@
+name: Update the Obsidian repository
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: obsidian-repository
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-name: obsidian-release-${{ github.sha }}-${{ github.run_attempt }}
+      snapshot: ${{ steps.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The commit is fixed before any package code runs. The push job accepts only this commit.
+      - name: Stage the snapshot
+        id: snapshot
+        run: |
+          snapshot="$RUNNER_TEMP/obsidian-snapshot"
+          git init --initial-branch=main "$snapshot"
+          node plaindo-obsidian/stage-repository.mjs "$snapshot"
+          cd "$snapshot"
+          version="$(jq -er .version manifest.json)"
+          test "$version" = "$(jq -er .version package.json)"
+          test "$version" = "$(jq -er '.version' package-lock.json)"
+          git add --all
+          git -c user.name=herenowgr -c user.email=363932205+herenowgr@users.noreply.github.com commit -m 'Initial commit'
+          printf 'sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Test the snapshot and record its files
+        run: |
+          receipt="$RUNNER_TEMP/obsidian-release"
+          cd "$RUNNER_TEMP/obsidian-snapshot"
+          npm ci
+          npm test
+          npm run build
+          git diff --exit-code HEAD
+          mkdir -p "$receipt"
+          git bundle create "$receipt/source.bundle" HEAD
+          printf '%s\n' "$GITHUB_SHA" > "$receipt/SOURCE-SHA.txt"
+          git rev-parse HEAD > "$receipt/SNAPSHOT-SHA.txt"
+          remote="$(git ls-remote --exit-code https://github.com/herenowgr/PlainDo-obsidian.git refs/heads/main)"
+          printf '%s\n' "${remote%%$'\t'*}" > "$receipt/PREVIOUS-SHA.txt"
+          cp main.js manifest.json styles.css "$receipt/"
+          cd "$receipt"
+          sha256sum source.bundle SOURCE-SHA.txt SNAPSHOT-SHA.txt PREVIOUS-SHA.txt main.js manifest.json styles.css > SHA256SUMS.txt
+          {
+            printf 'Obsidian main: `%s` → `%s`\n\n' "$(cat PREVIOUS-SHA.txt)" "$(cat SNAPSHOT-SHA.txt)"
+            printf '\n```text\n'
+            cat SHA256SUMS.txt
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: obsidian-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/obsidian-release/
+          if-no-files-found: error
+
+  push:
+    needs: prepare
+    environment: obsidian-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.prepare.outputs.artifact-name }}
+          path: ${{ runner.temp }}/obsidian-release/
+      - name: Verify the approved files
+        shell: bash
+        working-directory: ${{ runner.temp }}/obsidian-release
+        run: |
+          sha256sum source.bundle SOURCE-SHA.txt SNAPSHOT-SHA.txt PREVIOUS-SHA.txt main.js manifest.json styles.css | diff -u SHA256SUMS.txt -
+          test "$(cat SOURCE-SHA.txt)" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: herenowgr/PlainDo-obsidian
+          ref: main
+          ssh-key: ${{ secrets.OBSIDIAN_DEPLOY_KEY }}
+      - name: Push the approved snapshot
+        env:
+          APPROVED_SNAPSHOT: ${{ needs.prepare.outputs.snapshot }}
+        run: |
+          receipt="$RUNNER_TEMP/obsidian-release"
+          old="$(cat "$receipt/PREVIOUS-SHA.txt")"
+          new="$(cat "$receipt/SNAPSHOT-SHA.txt")"
+          test "$new" = "$APPROVED_SNAPSHOT"
+          test "$old" = "$(git rev-parse HEAD)"
+          git fetch --no-tags "$receipt/source.bundle" HEAD
+          test "$new" = "$(git rev-parse FETCH_HEAD)"
+          test "$new" = "$(git rev-list --max-parents=0 "$new")"
+          printf 'Obsidian main: %s → %s\n' "$old" "$new"
+          git push --force-with-lease="refs/heads/main:$old" git@github.com:herenowgr/PlainDo-obsidian.git "$new:refs/heads/main"
