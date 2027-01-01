@@ -17,7 +17,7 @@ The add-on is then in `firefox/dist`. These are the files of the submitted XPI, 
 
 ## Third-party code
 
-- **PlainDo Core**, `@plaindo/gtdtxt-core` 0.1.14, MIT, by the same author. `vendor` has the npm package. Its source is in https://github.com/herenowgr/PlainDo-core. Only the Chrome version writes files with it. It is in the Firefox files because both versions share their source.
+- **PlainDo Core**, `@plaindo/gtdtxt-core` 0.1.15, MIT, by the same author. `vendor` has the npm package. Its source is in https://github.com/herenowgr/PlainDo-core. Only the Chrome version writes files with it. It is in the Firefox files because both versions share their source.
 - **esbuild** is only a build tool and is not part of the add-on.
 
 ## Native messaging

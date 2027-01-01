@@ -1,6 +1,6 @@
 {
   "name": "gtdtxt-browser-addons",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "package:windows": "powershell.exe -NoProfile -File ./package-windows.ps1"
   },
   "dependencies": {
-    "@plaindo/gtdtxt-core": "https://github.com/herenowgr/PlainDo-core/releases/download/v0.1.14/plaindo-gtdtxt-core-0.1.14.tgz"
+    "@plaindo/gtdtxt-core": "https://github.com/herenowgr/PlainDo-core/releases/download/v0.1.15/plaindo-gtdtxt-core-0.1.15.tgz"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
